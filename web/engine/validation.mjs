@@ -1,4 +1,4 @@
-import { LocalizedError } from "../i18n.mjs?v=5";
+import { LocalizedError } from "../i18n.mjs?v=6";
 
 function validateTracks(trackList) {
   if (!Array.isArray(trackList)) {

@@ -1,5 +1,5 @@
-import { LocalizedError } from "./i18n.mjs?v=5";
-import * as playlists from "./playlists.mjs?v=6";
+import { LocalizedError } from "./i18n.mjs?v=6";
+import * as playlists from "./playlists.mjs?v=7";
 
 const apiBase = "https://api.spotify.com/v1/";
 const tokenUrl = "https://accounts.spotify.com/api/token";

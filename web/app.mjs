@@ -1,13 +1,13 @@
-import { LocalizedError, setLanguage, t } from "./i18n.mjs?v=5";
-import { controls, resolveSettings, settingsFromLegacy, shuffleUris, templates } from "./engine.mjs?v=10";
+import { LocalizedError, setLanguage, t } from "./i18n.mjs?v=6";
+import { controls, resolveSettings, settingsFromLegacy, shuffleUris, templates } from "./engine.mjs?v=11";
 import {
   api, callbackUrl, completeSignIn, loadTracks, LoginRequired, playlistId,
   signIn, SpotifyError, storage, writeCache
-} from "./spotify.mjs?v=6";
+} from "./spotify.mjs?v=7";
 
 const ui = Object.fromEntries(
   ["language", "setup", "ready", "callback-url", "client-id", "login", "shuffle", "playlist",
-    "foreign-playlists", "open-source", "shuffle-in-place",
+    "source-copy-help", "open-source", "shuffle-in-place",
     "mode", "template-settings", "template-controls", "template-reset", "legacy-settings",
     "presets", "preset-links", "preset-form", "preset-name", "preset-autostart",
     "preset-result", "preset-url", "destination", "destination-playlist", "cache-link", "logout", "status"]
@@ -141,14 +141,14 @@ async function getCacheSettings() {
   return { profile, cacheKey: "cache:" + accountId };
 }
 
-function updateSourceLink() {
-  const id = playlistId(ui.playlist.value);
-  ui["open-source"].hidden = !id;
-  if (id) ui["open-source"].href = "https://open.spotify.com/playlist/" + id;
-  else ui["open-source"].removeAttribute("href");
-}
-
-ui.playlist.addEventListener("input", updateSourceLink);
+ui.playlist.addEventListener("input", () => {
+  if (ui["source-copy-help"].hidden) return;
+  ui["source-copy-help"].hidden = true;
+  if (["sourceDenied", "sourceUnavailable"].includes(statusMessage?.key)) {
+    statusMessage = undefined;
+    ui.status.textContent = "";
+  }
+});
 
 async function readPlaybackPlaylist(id, fields) {
   try {
@@ -188,7 +188,8 @@ async function shuffle(inPlace) {
     if (!(error instanceof SpotifyError)) throw error;
     if (inPlace && error.status === 404) throw new LocalizedError("inPlaceUnavailable");
     if (!inPlace && [403, 404].includes(error.status)) {
-      ui["foreign-playlists"].open = true;
+      ui["open-source"].href = "https://open.spotify.com/playlist/" + sourceId;
+      ui["source-copy-help"].hidden = false;
       throw new LocalizedError(error.status === 404 ? "sourceUnavailable" : "sourceDenied");
     }
     throw error;
@@ -293,6 +294,7 @@ ui.destination.addEventListener("submit", async event => {
 async function runShuffle(inPlace = false) {
   if (busy) return;
   setBusy(true);
+  ui["source-copy-help"].hidden = true;
   ui["cache-link"].hidden = true;
   setStatus("checkingSpotify");
   try {
@@ -448,7 +450,6 @@ async function initialize() {
   renderTemplateControls(settings);
   ui["legacy-settings"].hidden = !activeLegacy;
   ui.playlist.value = source ?? (directStart ? "" : storage.get("source") ?? "");
-  updateSourceLink();
   ui["client-id"].value = storage.get("client-id") ?? "";
   if (preset) {
     ui["preset-name"].value = preset.name;
